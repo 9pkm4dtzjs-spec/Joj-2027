@@ -1,8 +1,173 @@
-const $=id=>document.getElementById(id);let cfg={};const fallback={letter:"هنا هتظهر رسالتك لجوجو... تقدر تكتبها من لوحة التحكم.",songTitle:"أغنيتنا المفضلة",song:null,cover:null,photos:[]};
-async function load(){try{const r=await fetch('config.json',{cache:'no-store'});if(r.ok)cfg=await r.json();else cfg={};}catch(e){cfg={};}cfg={...fallback,...cfg};}
-function show(id){$(id).classList.remove('hidden')}
-function updateTimer(){const target=new Date('2027-01-01T00:00:00+02:00').getTime(),now=Date.now(),d=Math.max(0,target-now);const days=Math.floor(d/86400000),hours=Math.floor(d%86400000/3600000),mins=Math.floor(d%3600000/60000),secs=Math.floor(d%60000/1000);$('timer').textContent=`${days} يوم • ${hours} ساعة • ${mins} دقيقة • ${secs} ثانية`;if(d<=0){$('countdown').classList.add('hidden');show('login')}}
-function enter(){const preview=new URLSearchParams(location.search).get('preview')==='1';if(preview){show('login');return}if(Date.now()<new Date('2027-01-01T00:00:00+02:00').getTime()){show('countdown');updateTimer();setInterval(updateTimer,1000)}else show('login')}
-function render(){show('memories');$('letterText').textContent=cfg.letter||'';$('songTitle').textContent=cfg.songTitle||'Our Song';if(cfg.song){$('audio').src=cfg.song;$('audio').classList.remove('hidden')}else $('audio').classList.add('hidden');if(cfg.cover)$('songCover').style.backgroundImage=`url("${cfg.cover}")`;$('audio').addEventListener('play',()=>$('vinyl').classList.add('playing'));$('audio').addEventListener('pause',()=>$('vinyl').classList.remove('playing'));let i=0;const photos=cfg.photos||[];function draw(){if(!photos.length){$('photo').src='';$('caption').textContent='صوركم هتظهر هنا بعد إضافتها من لوحة التحكم ❤️';$('pageCount').textContent='';return}$('photo').src=photos[i].src;$('caption').textContent=photos[i].caption||'';$('pageCount').textContent=`${i+1} / ${photos.length}`}$('prev').onclick=()=>{if(photos.length){i=(i-1+photos.length)%photos.length;draw()}};$('next').onclick=()=>{if(photos.length){i=(i+1)%photos.length;draw()}};draw()}
-$('loginForm').addEventListener('submit',e=>{e.preventDefault();const p=$('password').value.replace(/\s/g,'');if(p==='8/5'||p==='8-5'||p==='0805'||p==='0805'){ $('login').classList.add('hidden');render()}else $('error').textContent='جربي تاني يا جوجو ❤️'});
+
+const $ = id => document.getElementById(id);
+
+let cfg = {};
+
+const fallback = {
+  letter: "هنا هتظهر رسالتك لجوجو...",
+  songTitle: "أغنيتنا المفضلة",
+  song: null,
+  cover: null,
+  photos: []
+};
+
+async function load() {
+  const files = [
+    "config.json",
+    "config (1).json",
+    "config (2).json",
+    "config (3).json",
+    "config (4).json",
+    "config (5).json",
+    "config (6).json",
+    "config 2.json",
+    "config 9.json"
+  ];
+
+  const results = await Promise.all(
+    files.map(async file => {
+      try {
+        const response = await fetch(
+          "./" + encodeURIComponent(file),
+          { cache: "no-store" }
+        );
+        if (!response.ok) return null;
+        return await response.json();
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  const data = results.filter(Boolean);
+
+  cfg = {
+    ...fallback,
+    letter: data.find(x => x.letter?.trim())?.letter || fallback.letter,
+    songTitle: data.find(x => x.song)?.songTitle || fallback.songTitle,
+    song: data.find(x => x.song)?.song || null,
+    cover: data.find(x => x.cover)?.cover || null,
+    photos: [
+      ...new Map(
+        data.flatMap(x => x.photos || [])
+          .filter(p => p?.src)
+          .map(p => [p.src, p])
+      ).values()
+    ]
+  };
+}
+
+function show(id) {
+  $(id).classList.remove("hidden");
+}
+
+function updateTimer() {
+  const target = new Date("2027-01-01T00:00:00+02:00").getTime();
+  const d = Math.max(0, target - Date.now());
+
+  const days = Math.floor(d / 86400000);
+  const hours = Math.floor(d % 86400000 / 3600000);
+  const mins = Math.floor(d % 3600000 / 60000);
+  const secs = Math.floor(d % 60000 / 1000);
+
+  $("timer").textContent =
+    `${days} يوم • ${hours} ساعة • ${mins} دقيقة • ${secs} ثانية`;
+
+  if (d <= 0) {
+    $("countdown").classList.add("hidden");
+    show("login");
+  }
+}
+
+function enter() {
+  const preview =
+    new URLSearchParams(location.search).get("preview") === "1";
+
+  if (preview) {
+    show("login");
+    return;
+  }
+
+  if (Date.now() < new Date("2027-01-01T00:00:00+02:00").getTime()) {
+    show("countdown");
+    updateTimer();
+    setInterval(updateTimer, 1000);
+  } else {
+    show("login");
+  }
+}
+
+function render() {
+  show("memories");
+
+  $("letterText").textContent = cfg.letter || "";
+  $("songTitle").textContent = cfg.songTitle || "Our Song";
+
+  if (cfg.song) {
+    $("audio").src = cfg.song;
+    $("audio").classList.remove("hidden");
+  } else {
+    $("audio").classList.add("hidden");
+  }
+
+  if (cfg.cover) {
+    $("songCover").style.backgroundImage =
+      `url("${cfg.cover}")`;
+  }
+
+  $("audio").addEventListener("play", () =>
+    $("vinyl").classList.add("playing")
+  );
+
+  $("audio").addEventListener("pause", () =>
+    $("vinyl").classList.remove("playing")
+  );
+
+  let i = 0;
+  const photos = cfg.photos || [];
+
+  function draw() {
+    if (!photos.length) {
+      $("photo").src = "";
+      $("caption").textContent = "صوركم هتظهر هنا ❤️";
+      $("pageCount").textContent = "";
+      return;
+    }
+
+    $("photo").src = photos[i].src;
+    $("caption").textContent = photos[i].caption || "";
+    $("pageCount").textContent =
+      `${i + 1} / ${photos.length}`;
+  }
+
+  $("prev").onclick = () => {
+    if (photos.length) {
+      i = (i - 1 + photos.length) % photos.length;
+      draw();
+    }
+  };
+
+  $("next").onclick = () => {
+    if (photos.length) {
+      i = (i + 1) % photos.length;
+      draw();
+    }
+  };
+
+  draw();
+}
+
+$("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+
+  const p = $("password").value.replace(/\s/g, "");
+
+  if (["8/5", "8-5", "0805"].includes(p)) {
+    $("login").classList.add("hidden");
+    render();
+  } else {
+    $("error").textContent = "جربي تاني يا جوجو ❤️";
+  }
+});
+
 load().then(enter);
