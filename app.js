@@ -220,20 +220,76 @@ function enter() {
   }
 }
 
-$("loginForm").addEventListener("submit", e => {
+
+function setupTransitions() {
+  const sections = document.querySelectorAll(
+    ".hero, .letter-section, .song-section, .album-section, .final-footer"
+  );
+
+  if (!("IntersectionObserver" in window)) {
+    sections.forEach(section =>
+      section.classList.add("is-visible")
+    );
+    return;
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, {
+    threshold: 0.12
+  });
+
+  sections.forEach(section => {
+    section.classList.add("scroll-reveal");
+    observer.observe(section);
+  });
+}
+
+$("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
 
   const password =
     $("password").value.replace(/\s/g, "");
 
   if (["8/5", "8-5", "0805"].includes(password)) {
-    $("error").textContent = "";
+    const button = $("loginForm").querySelector(
+      "button[type=submit]"
+    );
 
-    // فتح المفاجأة فورًا
-    render();
+    button.disabled = true;
+    $("error").textContent = "بنجهزلك المفاجأة... ❤️";
 
-    // تحميل الصور والأغنية في الخلفية
-    loadContent();
+    try {
+      // نستنى تحميل كل المحتوى
+      await loadContent();
+
+      // نجهز المحتوى
+      render();
+
+      // نخفي شاشة الباسورد والعداد
+      $("login").classList.add("hidden");
+      $("countdown").classList.add("hidden");
+
+      // نفتح المفاجأة من أولها
+      show("memories");
+      window.scrollTo(0, 0);
+
+      // نشغل انتقالات الأقسام
+      setupTransitions();
+
+    } catch (error) {
+      console.error(error);
+
+      $("error").textContent =
+        "حصلت مشكلة في تحميل المفاجأة، جربي تاني ❤️";
+
+      button.disabled = false;
+    }
 
   } else {
     $("error").textContent =
