@@ -1,7 +1,9 @@
 
+
 const $ = id => document.getElementById(id);
 
 let cfg = {};
+let dataReady = null;
 
 const fallback = {
   letter: "هنا هتظهر رسالتك لجوجو...",
@@ -10,6 +12,22 @@ const fallback = {
   cover: null,
   photos: []
 };
+
+async function fetchConfig(file) {
+  const url = "./" + encodeURIComponent(file);
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetch(url, { cache: "default" });
+      if (!response.ok) continue;
+      return await response.json();
+    } catch (error) {
+      if (attempt === 1) console.warn("Could not load", file, error);
+    }
+  }
+
+  return null;
+}
 
 async function load() {
   const files = [
@@ -24,34 +42,37 @@ async function load() {
     "config 9.json"
   ];
 
-  const results = await Promise.all(
-    files.map(async file => {
-      try {
-        const response = await fetch(
-          "./" + encodeURIComponent(file),
-          { cache: "no-store" }
-        );
-        if (!response.ok) return null;
-        return await response.json();
-      } catch {
-        return null;
-      }
-    })
+  const data = [];
+
+  for (const file of files) {
+    const item = await fetchConfig(file);
+    if (item) data.push(item);
+  }
+
+  const songData = data.find(
+    x => typeof x.song === "string" && x.song.length
   );
 
-  const data = results.filter(Boolean);
+  const letterData = data.find(
+    x => typeof x.letter === "string" && x.letter.trim()
+  );
 
   cfg = {
     ...fallback,
-    letter: data.find(x => x.letter?.trim())?.letter || fallback.letter,
-    songTitle: data.find(x => x.song)?.songTitle || fallback.songTitle,
-    song: data.find(x => x.song)?.song || null,
-    cover: data.find(x => x.cover)?.cover || null,
+    letter: letterData?.letter || fallback.letter,
+    songTitle: songData?.songTitle || fallback.songTitle,
+    song: songData?.song || null,
+    cover: songData?.cover ||
+      data.find(x => typeof x.cover === "string" && x.cover)?.cover ||
+      null,
+
     photos: [
       ...new Map(
-        data.flatMap(x => x.photos || [])
-          .filter(p => p?.src)
-          .map(p => [p.src, p])
+        data.flatMap(x =>
+          Array.isArray(x.photos) ? x.photos : []
+        )
+        .filter(p => p?.src)
+        .map(p => [p.src, p])
       ).values()
     ]
   };
@@ -157,17 +178,34 @@ function render() {
   draw();
 }
 
-$("loginForm").addEventListener("submit", e => {
+$("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
 
   const p = $("password").value.replace(/\s/g, "");
 
   if (["8/5", "8-5", "0805"].includes(p)) {
-    $("login").classList.add("hidden");
-    render();
+    $("error").textContent = "ثواني بنجهز المفاجأة... ❤️";
+
+    const button = $("loginForm").querySelector(
+      "button[type=submit]"
+    );
+
+    button.disabled = true;
+
+    try {
+      await dataReady;
+      render();
+    } catch (error) {
+      console.error(error);
+      $("error").textContent =
+        "حصلت مشكلة في تحميل المحتوى. حدّثي الصفحة وجربي تاني.";
+
+      button.disabled = false;
+    }
   } else {
     $("error").textContent = "جربي تاني يا جوجو ❤️";
   }
 });
 
-load().then(enter);
+enter();
+dataReady = load();
