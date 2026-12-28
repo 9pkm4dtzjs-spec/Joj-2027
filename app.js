@@ -1,11 +1,9 @@
 
 
+
 const $ = id => document.getElementById(id);
 
-let cfg = {};
-let dataReady = null;
-
-const fallback = {
+let cfg = {
   letter: "هنا هتظهر رسالتك لجوجو...",
   songTitle: "أغنيتنا المفضلة",
   song: null,
@@ -13,77 +11,178 @@ const fallback = {
   photos: []
 };
 
-async function fetchConfig(file) {
-  const url = "./" + encodeURIComponent(file);
+let photoIndex = 0;
+let rendered = false;
 
+const files = [
+  "config.json",
+  "config (1).json",
+  "config (2).json",
+  "config (3).json",
+  "config (4).json",
+  "config (5).json",
+  "config (6).json",
+  "config 2.json"
+];
+
+async function fetchConfig(file) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await fetch(url, { cache: "default" });
+      const response = await fetch(
+        "./" + encodeURIComponent(file),
+        { cache: "default" }
+      );
+
       if (!response.ok) continue;
       return await response.json();
     } catch (error) {
-      if (attempt === 1) console.warn("Could not load", file, error);
+      console.warn("Could not load:", file, error);
     }
   }
 
   return null;
 }
 
-async function load() {
-  const files = [
-    "config.json",
-    "config (1).json",
-    "config (2).json",
-    "config (3).json",
-    "config (4).json",
-    "config (5).json",
-    "config (6).json",
-    "config 2.json",
-    "config 9.json"
-  ];
-
-  const data = [];
-
-  for (const file of files) {
-    const item = await fetchConfig(file);
-    if (item) data.push(item);
-  }
-
-  const songData = data.find(
-    x => typeof x.song === "string" && x.song.length
-  );
-
-  const letterData = data.find(
-    x => typeof x.letter === "string" && x.letter.trim()
-  );
-
-  cfg = {
-    ...fallback,
-    letter: letterData?.letter || fallback.letter,
-    songTitle: songData?.songTitle || fallback.songTitle,
-    song: songData?.song || null,
-    cover: songData?.cover ||
-      data.find(x => typeof x.cover === "string" && x.cover)?.cover ||
-      null,
-
-    photos: [
-      ...new Map(
-        data.flatMap(x =>
-          Array.isArray(x.photos) ? x.photos : []
-        )
-        .filter(p => p?.src)
-        .map(p => [p.src, p])
-      ).values()
-    ]
-  };
-}
-
 function show(id) {
   $(id).classList.remove("hidden");
 }
 
+function updateLetter() {
+  $("letterText").textContent = cfg.letter || "";
+}
+
+function updateSong() {
+  $("songTitle").textContent = cfg.songTitle || "Our Song";
+
+  if (cfg.song) {
+    $("audio").src = cfg.song;
+    $("audio").classList.remove("hidden");
+  }
+
+  if (cfg.cover) {
+    $("songCover").style.backgroundImage =
+      `url("${cfg.cover}")`;
+  }
+}
+
+function updatePhotos() {
+  const photos = cfg.photos;
+
+  if (!photos.length) {
+    $("photo").removeAttribute("src");
+    $("caption").textContent = "الصور لسه بتحمّل ❤️";
+    $("pageCount").textContent = "";
+    return;
+  }
+
+  if (photoIndex >= photos.length) {
+    photoIndex = photos.length - 1;
+  }
+
+  $("photo").src = photos[photoIndex].src;
+  $("caption").textContent =
+    photos[photoIndex].caption || "";
+
+  $("pageCount").textContent =
+    `${photoIndex + 1} / ${photos.length}`;
+}
+
+function addData(data) {
+  if (!data) return;
+
+  if (typeof data.letter === "string" && data.letter.trim()) {
+    cfg.letter = data.letter;
+    updateLetter();
+  }
+
+  if (typeof data.song === "string" && data.song.length) {
+    cfg.song = data.song;
+    cfg.songTitle = data.songTitle || cfg.songTitle;
+    updateSong();
+  }
+
+  if (typeof data.cover === "string" && data.cover) {
+    cfg.cover = data.cover;
+    updateSong();
+  }
+
+  if (Array.isArray(data.photos)) {
+    const existing = new Set(cfg.photos.map(p => p.src));
+
+    for (const photo of data.photos) {
+      if (photo?.src && !existing.has(photo.src)) {
+        cfg.photos.push(photo);
+        existing.add(photo.src);
+      }
+    }
+
+    updatePhotos();
+  }
+}
+
+function render() {
+  show("memories");
+
+  updateLetter();
+  updateSong();
+  updatePhotos();
+
+  if (!rendered) {
+    $("audio").addEventListener("play", () => {
+      $("vinyl").classList.add("playing");
+    });
+
+    $("audio").addEventListener("pause", () => {
+      $("vinyl").classList.remove("playing");
+    });
+
+    $("prev").onclick = () => {
+      if (!cfg.photos.length) return;
+
+      photoIndex =
+        (photoIndex - 1 + cfg.photos.length) %
+        cfg.photos.length;
+
+      updatePhotos();
+    };
+
+    $("next").onclick = () => {
+      if (!cfg.photos.length) return;
+
+      photoIndex =
+        (photoIndex + 1) % cfg.photos.length;
+
+      updatePhotos();
+    };
+
+    rendered = true;
+  }
+}
+
+async function loadContent() {
+  // تحميل الرسالة أولًا حتى تكون جاهزة بسرعة
+  const letterData = await fetchConfig("config 9.json");
+
+  if (letterData) {
+    addData(letterData);
+  }
+
+  // تحميل باقي المحتوى في الخلفية
+  for (const file of files) {
+    const data = await fetchConfig(file);
+
+    if (data) {
+      addData(data);
+    }
+  }
+
+  console.log("Content loading finished");
+}
+
 function updateTimer() {
-  const target = new Date("2027-01-01T00:00:00+02:00").getTime();
+  const target =
+    new Date("2027-01-01T00:00:00+02:00").getTime();
+
   const d = Math.max(0, target - Date.now());
 
   const days = Math.floor(d / 86400000);
@@ -109,7 +208,10 @@ function enter() {
     return;
   }
 
-  if (Date.now() < new Date("2027-01-01T00:00:00+02:00").getTime()) {
+  if (
+    Date.now() <
+    new Date("2027-01-01T00:00:00+02:00").getTime()
+  ) {
     show("countdown");
     updateTimer();
     setInterval(updateTimer, 1000);
@@ -118,94 +220,25 @@ function enter() {
   }
 }
 
-function render() {
-  show("memories");
-
-  $("letterText").textContent = cfg.letter || "";
-  $("songTitle").textContent = cfg.songTitle || "Our Song";
-
-  if (cfg.song) {
-    $("audio").src = cfg.song;
-    $("audio").classList.remove("hidden");
-  } else {
-    $("audio").classList.add("hidden");
-  }
-
-  if (cfg.cover) {
-    $("songCover").style.backgroundImage =
-      `url("${cfg.cover}")`;
-  }
-
-  $("audio").addEventListener("play", () =>
-    $("vinyl").classList.add("playing")
-  );
-
-  $("audio").addEventListener("pause", () =>
-    $("vinyl").classList.remove("playing")
-  );
-
-  let i = 0;
-  const photos = cfg.photos || [];
-
-  function draw() {
-    if (!photos.length) {
-      $("photo").src = "";
-      $("caption").textContent = "صوركم هتظهر هنا ❤️";
-      $("pageCount").textContent = "";
-      return;
-    }
-
-    $("photo").src = photos[i].src;
-    $("caption").textContent = photos[i].caption || "";
-    $("pageCount").textContent =
-      `${i + 1} / ${photos.length}`;
-  }
-
-  $("prev").onclick = () => {
-    if (photos.length) {
-      i = (i - 1 + photos.length) % photos.length;
-      draw();
-    }
-  };
-
-  $("next").onclick = () => {
-    if (photos.length) {
-      i = (i + 1) % photos.length;
-      draw();
-    }
-  };
-
-  draw();
-}
-
-$("loginForm").addEventListener("submit", async e => {
+$("loginForm").addEventListener("submit", e => {
   e.preventDefault();
 
-  const p = $("password").value.replace(/\s/g, "");
+  const password =
+    $("password").value.replace(/\s/g, "");
 
-  if (["8/5", "8-5", "0805"].includes(p)) {
-    $("error").textContent = "ثواني بنجهز المفاجأة... ❤️";
+  if (["8/5", "8-5", "0805"].includes(password)) {
+    $("error").textContent = "";
 
-    const button = $("loginForm").querySelector(
-      "button[type=submit]"
-    );
+    // فتح المفاجأة فورًا
+    render();
 
-    button.disabled = true;
+    // تحميل الصور والأغنية في الخلفية
+    loadContent();
 
-    try {
-      await dataReady;
-      render();
-    } catch (error) {
-      console.error(error);
-      $("error").textContent =
-        "حصلت مشكلة في تحميل المحتوى. حدّثي الصفحة وجربي تاني.";
-
-      button.disabled = false;
-    }
   } else {
-    $("error").textContent = "جربي تاني يا جوجو ❤️";
+    $("error").textContent =
+      "جربي تاني يا جوجو ❤️";
   }
 });
 
 enter();
-dataReady = load();
