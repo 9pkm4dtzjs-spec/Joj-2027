@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jojo • 2027</title><link rel="stylesheet" href="style.css">
+</head>
+<body class="public-page">
+<div id="countdown" class="screen hidden"><div class="stars">✦　✧　✦</div><h1>مفاجأتك قربت يا جوجو</h1><p>هنفتح أول ما سنة 2027 تبدأ ❤️</p><div id="timer"></div></div>
+<main id="login" class="screen hidden">
+  <div class="ornament">✧ ✦ ✧</div><p class="eyebrow">A LITTLE SURPRISE FOR YOU</p>
+  <h1>Welcome, <span>Jojo</span> ♡</h1><p class="sub">في رسالة صغيرة مستنياكي مع بداية سنة جديدة...</p>
+  <form id="loginForm" class="glass">
+    <label for="password">كلمة المرور</label><input id="password" type="password" inputmode="numeric" placeholder="اكتبي كلمة المرور" autocomplete="off">
+    <small>الباسوورد تاريخ ميلادك يا حبيبتي</small><button type="submit">افتحي مفاجأتك ♡</button><p id="error" class="error"></p>
+  </form><footer>Made with love • 2027</footer>
+</main>
+<main id="memories" class="content hidden">
+  <header class="hero"><div class="garland">✦　❄　✧　❄　✦　❄　✧</div><p class="eyebrow">A NEW YEAR • A NEW CHAPTER</p><h1>كل سنة وإنتِ أجمل حكاياتي يا جوجو</h1><p>بداية سنة جديدة... ومعاها حبيت أقولك كام كلمة من قلبي.</p><div class="scroll">↓</div></header>
+  <section class="letter-section">
+    <div class="paper"><div class="paper-decor">✧ ✦ ✧</div><h2>رسالة ليكي</h2><div id="letterText" class="letter-text">هنا هتظهر رسالتك لجوجو... تقدر تكتبها من لوحة التحكم.</div><div class="signature">بكل الحب، ❤️</div></div>
+  </section>
+  <section class="song-section"><p class="eyebrow">PRESS PLAY & LISTEN</p><h2>Our Song</h2><div class="vinyl-wrap"><div class="vinyl" id="vinyl"><div class="vinyl-label" id="songCover"><span>♫</span></div></div></div><p id="songTitle" class="song-title">أغنيتنا المفضلة</p><audio id="audio" controls></audio><p class="hint">اضغطي تشغيل علشان نسمعها سوا ♡</p></section>
+  <section class="album-section"><p class="eyebrow">LITTLE PIECES OF FOREVER</p><h2>Our Memories</h2><p class="album-hint">كل صورة وراها حكاية ❤️</p><div class="book"><button id="prev" aria-label="الصورة السابقة">‹</button><div class="page"><img id="photo" alt="ذكرى من صورنا"><p id="caption"></p></div><button id="next" aria-label="الصورة التالية">›</button></div><div id="pageCount"></div></section>
+  <footer class="final-footer">To more memories together ✨<br>2027</footer>
+</main>
+<script src="app.js"></script>
+</body></html>

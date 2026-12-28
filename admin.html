@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jojo • لوحة التحكم</title><link rel="stylesheet" href="style.css"></head>
+<body class="admin-page"><main class="admin-wrap"><p class="eyebrow">JOJO • 2027</p><h1>لوحة التحكم</h1><p class="sub">جهّز رسالتك وأغنيتك وصوركم، وبعدها صدّر ملف الإعدادات وارفعه مع الموقع.</p>
+<div class="admin-card"><label>رسالتك لجوجو</label><textarea id="letter" rows="9" placeholder="اكتب رسالتك هنا..."></textarea>
+<label>عنوان الأغنية</label><input id="songTitle" placeholder="اسم الأغنية"><label>ملف الأغنية (MP3 / WAV)</label><input id="songFile" type="file" accept="audio/*">
+<label>صورة الأسطوانة (اختياري)</label><input id="coverFile" type="file" accept="image/*">
+<hr><h2>صور الذكريات</h2><p class="hint">ارفع صوركم بالترتيب اللي تحبه. يفضّل صور JPG أو PNG مضغوطة عشان الموقع يفتح بسرعة.</p><input id="photos" type="file" accept="image/*" multiple><div id="photoList"></div>
+<label>كلمة مرور لوحة التحكم (محلية فقط)</label><input id="adminPass" type="password" placeholder="اختياري">
+<div class="actions"><button id="preview">معاينة الموقع</button><button id="export">تصدير ملف الموقع</button></div><p id="status" class="status"></p>
+<div class="notice"><b>مهم:</b> التعديلات هنا بتتجهز على جهازك. علشان تظهر لجوجو على اللينك، اضغط «تصدير ملف الموقع» وارفع النسخة الناتجة على الاستضافة بدل النسخة القديمة. لا ترفع صورًا أو أغنية لا تملك حق استخدامها.</div>
+</div><a href="index.html" class="back">الرجوع للموقع</a></main><script src="admin.js"></script></body></html>

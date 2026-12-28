@@ -1,0 +1,8 @@
+const $=id=>document.getElementById(id);let photos=[];let songData=null,coverData=null;
+function readFile(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
+$('photos').addEventListener('change',async e=>{for(const f of e.target.files){photos.push({src:await readFile(f),caption:f.name.replace(/\.[^.]+$/,'')})}$('photoList').textContent=`تم تجهيز ${photos.length} صورة.`});
+$('songFile').addEventListener('change',async e=>{if(e.target.files[0]){songData=await readFile(e.target.files[0]);$('status').textContent='تم تحميل الأغنية.'}});
+$('coverFile').addEventListener('change',async e=>{if(e.target.files[0]){coverData=await readFile(e.target.files[0]);$('status').textContent='تم تحميل صورة الأسطوانة.'}});
+function build(){return {letter:$('letter').value,songTitle:$('songTitle').value||'Our Song',song:songData,cover:coverData,photos};}
+$('preview').onclick=()=>{localStorage.setItem('jojoPreview',JSON.stringify(build()));window.open('preview.html','_blank')};
+$('export').onclick=()=>{const data=JSON.stringify(build());const blob=new Blob([data],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='config.json';a.click();URL.revokeObjectURL(a.href);$('status').textContent='تم تنزيل config.json. ارفعه إلى مجلد الموقع على الاستضافة مع استبدال الملف القديم.'};
