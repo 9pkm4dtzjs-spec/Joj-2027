@@ -13,6 +13,7 @@ let cfg = {
 
 let photoIndex = 0;
 let rendered = false;
+let loadingStarted = false;
 
 const files = [
   "config.json",
@@ -21,8 +22,7 @@ const files = [
   "config (3).json",
   "config (4).json",
   "config (5).json",
-  "config (6).json",
-  "config 2.json"
+  "config (6).json"
 ];
 
 async function fetchConfig(file) {
@@ -34,6 +34,7 @@ async function fetchConfig(file) {
       );
 
       if (!response.ok) continue;
+
       return await response.json();
     } catch (error) {
       console.warn("Could not load:", file, error);
@@ -80,6 +81,7 @@ function updatePhotos() {
   }
 
   $("photo").src = photos[photoIndex].src;
+
   $("caption").textContent =
     photos[photoIndex].caption || "";
 
@@ -99,6 +101,11 @@ function addData(data) {
     cfg.song = data.song;
     cfg.songTitle = data.songTitle || cfg.songTitle;
     updateSong();
+  }
+
+  if (typeof data.songTitle === "string" && data.songTitle.trim()) {
+    cfg.songTitle = data.songTitle;
+    $("songTitle").textContent = cfg.songTitle;
   }
 
   if (typeof data.cover === "string" && data.cover) {
@@ -159,24 +166,40 @@ function render() {
   }
 }
 
+// تحميل المحتوى بعد ظهور المفاجأة
 async function loadContent() {
-  // تحميل الرسالة أولًا حتى تكون جاهزة بسرعة
-  const letterData = await fetchConfig("config 9.json");
+  if (loadingStarted) return;
+  loadingStarted = true;
 
-  if (letterData) {
-    addData(letterData);
-  }
+  try {
+    // الرسالة أولًا
+    const letterData = await fetchConfig("config 9.json");
 
-  // تحميل باقي المحتوى في الخلفية
-  for (const file of files) {
-    const data = await fetchConfig(file);
-
-    if (data) {
-      addData(data);
+    if (letterData) {
+      addData(letterData);
     }
-  }
 
-  console.log("Content loading finished");
+    // الأغنية لها أولوية
+    const songData = await fetchConfig("config 2.json");
+
+    if (songData) {
+      addData(songData);
+    }
+
+    // تحميل باقي الصور والبيانات تدريجيًا
+    for (const file of files) {
+      const data = await fetchConfig(file);
+
+      if (data) {
+        addData(data);
+      }
+    }
+
+    console.log("All content loaded successfully");
+
+  } catch (error) {
+    console.error("Content loading error:", error);
+  }
 }
 
 function updateTimer() {
@@ -220,7 +243,6 @@ function enter() {
   }
 }
 
-
 function setupTransitions() {
   const sections = document.querySelectorAll(
     ".hero, .letter-section, .song-section, .album-section, .final-footer"
@@ -250,46 +272,25 @@ function setupTransitions() {
   });
 }
 
-$("loginForm").addEventListener("submit", async e => {
+$("loginForm").addEventListener("submit", e => {
   e.preventDefault();
 
   const password =
     $("password").value.replace(/\s/g, "");
 
-  if (["8/5", "8-5", "0805"].includes(password)) {
-    const button = $("loginForm").querySelector(
-      "button[type=submit]"
-    );
+  if (["852005", "8/5", "8-5", "0805"].includes(password)) {
+    $("error").textContent = "";
 
-    button.disabled = true;
-    $("error").textContent = "بنجهزلك المفاجأة... ❤️";
+    // إظهار المفاجأة فورًا
+    $("login").classList.add("hidden");
+    $("countdown").classList.add("hidden");
 
-    try {
-      // نستنى تحميل كل المحتوى
-      await loadContent();
+    render();
+    window.scrollTo(0, 0);
+    setupTransitions();
 
-      // نجهز المحتوى
-      render();
-
-      // نخفي شاشة الباسورد والعداد
-      $("login").classList.add("hidden");
-      $("countdown").classList.add("hidden");
-
-      // نفتح المفاجأة من أولها
-      show("memories");
-      window.scrollTo(0, 0);
-
-      // نشغل انتقالات الأقسام
-      setupTransitions();
-
-    } catch (error) {
-      console.error(error);
-
-      $("error").textContent =
-        "حصلت مشكلة في تحميل المفاجأة، جربي تاني ❤️";
-
-      button.disabled = false;
-    }
+    // تحميل الملفات في الخلفية دون انتظارها
+    loadContent();
 
   } else {
     $("error").textContent =
