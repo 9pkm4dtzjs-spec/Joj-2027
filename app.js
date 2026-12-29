@@ -21,6 +21,7 @@ const files = [
   "config (2).json",
   "config (3).json",
   "config (4).json",
+  "config (5).json",
   "config 2.json"
 ];
 
